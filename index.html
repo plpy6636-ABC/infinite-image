@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>无限作图 · 26KB 的免费 AI 画图工具</title>
+<meta name="description" content="一个 26KB 的 Windows 单文件小工具：输入中文提示词，几秒出图。免费、无需注册、无需 API Key，源码全开。" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="无限作图 · 26KB 的免费 AI 画图工具" />
+<meta property="og:description" content="中文提示词，几秒出图。免安装、免注册、无需 API Key，源码全开。" />
+<meta property="og:image" content="assets/screenshot.png" />
+<meta name="theme-color" content="#07080c" />
+<link rel="icon" href="assets/icon.png" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --bg:#07080c;
+    --line:rgba(255,255,255,.08);
+    --txt:#e8ecf4;
+    --muted:#98a2b3;
+  }
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--txt);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* 背景：网格 + 光晕 */
+  .bg-grid{
+    position:fixed;inset:0;z-index:-2;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size:56px 56px;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+  }
+  .bg-glow{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(600px 420px at 78% 6%, rgba(124,58,237,.22), transparent 70%),
+      radial-gradient(520px 380px at 18% 12%, rgba(59,130,246,.18), transparent 70%),
+      radial-gradient(700px 500px at 60% 92%, rgba(236,72,153,.12), transparent 70%);
+  }
+  .glass{
+    background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+    border:1px solid var(--line);
+    backdrop-filter:blur(12px);
+  }
+  .grad-text{
+    background:linear-gradient(92deg,#7aa2ff 0%,#a78bfa 42%,#f472b6 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .btn-primary{
+    background:linear-gradient(92deg,#3b82f6,#7c3aed 55%,#ec4899);
+    box-shadow:0 10px 30px -10px rgba(124,58,237,.75), inset 0 1px 0 rgba(255,255,255,.22);
+    transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  }
+  .btn-primary:hover{transform:translateY(-2px);filter:saturate(1.15);box-shadow:0 16px 40px -12px rgba(124,58,237,.9)}
+  .card-hover{transition:transform .22s ease, border-color .22s ease, background .22s ease}
+  .card-hover:hover{transform:translateY(-4px);border-color:rgba(148,163,255,.35);background:rgba(255,255,255,.05)}
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease, transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+  .img-frame{box-shadow:0 30px 80px -30px rgba(59,130,246,.55), 0 0 0 1px rgba(255,255,255,.08)}
+  details summary::-webkit-details-marker{display:none}
+  details[open] .chev{transform:rotate(180deg)}
+  .chev{transition:transform .2s ease}
+  ::selection{background:rgba(124,58,237,.45)}
+  img{max-width:100%;height:auto}
+  .grid > *{min-width:0}
+  pre{max-width:100%}
+</style>
+</head>
+<body class="antialiased">
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<!-- ============ 导航 ============ -->
+<header class="sticky top-0 z-50 border-b border-white/5 bg-[#07080c]/70 backdrop-blur-xl">
+  <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
+    <a href="#top" class="flex items-center gap-2.5">
+      <img src="assets/icon.png" alt="无限作图图标" class="h-8 w-8 rounded-lg" />
+      <span class="text-[15px] font-semibold tracking-wide">无限作图</span>
+      <span class="hidden rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-slate-400 sm:inline">v1.1</span>
+    </a>
+    <nav class="hidden items-center gap-7 text-sm text-slate-400 md:flex">
+      <a href="#features" class="transition hover:text-white">功能</a>
+      <a href="#how" class="transition hover:text-white">怎么用</a>
+      <a href="#gallery" class="transition hover:text-white">效果</a>
+      <a href="#faq" class="transition hover:text-white">常见问题</a>
+    </nav>
+    <a href="https://pan.quark.cn/s/725fef0784b1" target="_blank" rel="noopener"
+       class="btn-primary rounded-full px-4 py-2 text-sm font-medium text-white">免费下载</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============ Hero ============ -->
+<section class="relative mx-auto max-w-6xl px-5 pt-16 pb-14 md:pt-24">
+  <div class="grid items-center gap-12 md:grid-cols-[1.05fr_.95fr]">
+    <div>
+      <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+        单文件 · 免安装 · 已签名 · 源码全开
+      </div>
+
+      <h1 class="text-[42px] leading-[1.12] font-black tracking-tight sm:text-6xl">
+        一句话，<br />
+        <span class="grad-text">一张图。</span>
+      </h1>
+
+      <p class="mt-6 max-w-xl text-[15.5px] leading-8 text-slate-400">
+        一个只有 <span class="text-slate-200 font-medium">26KB</span> 的 Windows 小工具。
+        中文写提示词，选个风格，几秒出图；自动保存到本地，免费额度用完了会自己排队。
+        <span class="text-slate-200">不用注册，不用 API Key，不用装任何环境。</span>
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <a href="https://pan.quark.cn/s/725fef0784b1" target="_blank" rel="noopener"
+           class="btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-[15px] font-semibold text-white">
+          <svg class="h-4.5 w-4.5" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          免费下载（夸克网盘）
+        </a>
+        <a href="#gallery" class="inline-flex items-center gap-2 rounded-xl border border-white/12 bg-white/5 px-5 py-3 text-[15px] text-slate-200 transition hover:bg-white/10">
+          先看效果
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <div class="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-slate-500">
+        <span class="flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Win10 / 11</span>
+        <span class="flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>中文提示词</span>
+        <span class="flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>无需注册</span>
+        <span class="flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>批量 4 张</span>
+      </div>
+    </div>
+
+    <!-- 截图 -->
+    <div class="relative">
+      <div class="absolute -inset-6 rounded-[32px] bg-gradient-to-tr from-blue-500/18 via-violet-500/14 to-pink-500/16 blur-2xl"></div>
+      <div class="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0c0e14] img-frame">
+        <div class="flex items-center gap-1.5 border-b border-white/8 bg-white/[.03] px-4 py-2.5">
+          <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f57]"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-[#febc2e]"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-[#28c840]"></span>
+          <span class="ml-3 text-[11px] text-slate-500">无限作图.exe</span>
+        </div>
+        <img src="assets/screenshot.png" alt="无限作图 界面截图" class="block w-full" />
+      </div>
+
+      <div class="absolute -left-4 top-1/3 hidden rounded-xl border border-white/10 bg-[#0d1017]/90 px-3 py-2 text-[11px] text-slate-300 shadow-xl backdrop-blur sm:block">
+        <span class="text-emerald-400">●</span> 已连接 · 预计 约 9 秒
+      </div>
+      <div class="absolute -right-3 bottom-8 hidden rounded-xl border border-white/10 bg-[#0d1017]/90 px-3 py-2 text-[11px] text-slate-300 shadow-xl backdrop-blur sm:block">
+        自动保存 → 图片\无限作图
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 数据条 ============ -->
+<section class="border-y border-white/5 bg-white/[.02]">
+  <div class="mx-auto grid max-w-6xl grid-cols-2 gap-y-6 px-5 py-8 text-center md:grid-cols-4">
+    <div><div class="text-2xl font-bold">26<span class="text-sm font-normal text-slate-500"> KB</span></div><div class="mt-1 text-xs text-slate-500">主程序体积</div></div>
+    <div><div class="text-2xl font-bold">10 <span class="text-sm font-normal text-slate-500">种</span></div><div class="mt-1 text-xs text-slate-500">内置风格</div></div>
+    <div><div class="text-2xl font-bold">6 <span class="text-sm font-normal text-slate-500">档</span></div><div class="mt-1 text-xs text-slate-500">预设尺寸</div></div>
+    <div><div class="text-2xl font-bold">4 <span class="text-sm font-normal text-slate-500">张</span></div><div class="mt-1 text-xs text-slate-500">单次批量</div></div>
+  </div>
+</section>
+
+<!-- ============ 功能 ============ -->
+<section id="features" class="mx-auto max-w-6xl px-5 py-20">
+  <div class="reveal">
+    <p class="text-xs font-medium tracking-[0.2em] text-violet-400/80">FEATURES</p>
+    <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">该有的都有，多余的没有</h2>
+    <p class="mt-4 max-w-2xl text-[15px] leading-7 text-slate-400">没有登录、没有会员、没有弹窗广告。打开就是输入框，关掉不占后台。</p>
+  </div>
+
+  <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <!-- 卡片 -->
+    <div class="glass card-hover rounded-2xl p-6">
+      <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/12 text-blue-400">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+      </div>
+      <h3 class="text-[15px] font-semibold">中文提示词直接写</h3>
+      <p class="mt-2 text-[13.5px] leading-6 text-slate-400">不用翻译。写「赛博朋克城市夜景，霓虹灯，雨后街道反光」就能出图，风格词会自动补全英文关键词。</p>
+    </div>
+
+    <div class="glass card-hover rounded-2xl p-6">
+      <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/12 text-violet-400">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </div>
+      <h3 class="text-[15px] font-semibold">10 种风格 · 6 档尺寸</h3>
+      <p class="mt-2 text-[13.5px] leading-6 text-slate-400">赛博朋克、写实摄影、动漫、3D、像素、油画、水彩……宽高也能自己填，256–2048 任意。</p>
+    </div>
+
+    <div class="glass card-hover rounded-2xl p-6">
+      <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-pink-500/12 text-pink-400">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+      </div>
+      <h3 class="text-[15px] font-semibold">预估耗时 + 实时进度</h3>
+      <p class="mt-2 text-[13.5px] leading-6 text-slate-400">点之前就能看到「预计约 12 秒」，生成时显示已用时间与进度条，不会干等着不知道要多久。</p>
+    </div>
+
+    <div class="glass card-hover rounded-2xl p-6">
+      <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-400">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9"/><polyline points="3 4 3 10 9 10"/><path d="M12 8v4l3 2"/></svg>
+      </div>
+      <h3 class="text-[15px] font-semibold">免费额度自动排队</h3>
+      <p class="mt-2 text-[13.5px] leading-6 text-slate-400">免费通道每 45 秒 1 张，超了服务器会返回 402；程序会自动读冷却时间、倒计时重试，不是简单报错。</p>
+    </div>
+
+    <div class="glass card-hover rounded-2xl p-6">
+      <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-400">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      </div>
+      <h3 class="text-[15px] font-semibold">自动保存，不覆盖</h3>
+      <p class="mt-2 text-[13.5px] leading-6 text-slate-400">按「提示词_年月日_时分秒_序号.png」命名，统一存到「图片\无限作图」，一键打开文件夹。</p>
+    </div>
+
+    <div class="glass card-hover rounded-2xl p-6">
+      <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/12 text-cyan-400">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>
+      </div>
+      <h3 class="text-[15px] font-semibold">源码随包提供</h3>
+      <p class="mt-2 text-[13.5px] leading-6 text-slate-400">单个 C# 文件约 800 行，附编译脚本，双击就能重新编译。不放心可以自己编一个。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 怎么用 ============ -->
+<section id="how" class="border-y border-white/5 bg-white/[.015]">
+  <div class="mx-auto max-w-6xl px-5 py-20">
+    <div class="reveal">
+      <p class="text-xs font-medium tracking-[0.2em] text-blue-400/80">GET STARTED</p>
+      <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">三步，三十秒</h2>
+    </div>
+
+    <div class="mt-10 grid gap-6 md:grid-cols-3">
+      <div class="relative rounded-2xl border border-white/8 bg-white/[.02] p-7">
+        <div class="mb-5 flex h-9 w-9 items-center justify-center rounded-full bg-white/8 text-sm font-bold text-white">1</div>
+        <h3 class="text-[15px] font-semibold">解压，双击</h3>
+        <p class="mt-2 text-[13.5px] leading-6 text-slate-400">下载压缩包解压，双击 <code class="rounded bg-white/8 px-1.5 py-0.5 text-[12px] text-slate-200">无限作图.exe</code>。没有安装过程，不需要管理员权限。</p>
+      </div>
+      <div class="relative rounded-2xl border border-white/8 bg-white/[.02] p-7">
+        <div class="mb-5 flex h-9 w-9 items-center justify-center rounded-full bg-white/8 text-sm font-bold text-white">2</div>
+        <h3 class="text-[15px] font-semibold">写提示词，点生成</h3>
+        <p class="mt-2 text-[13.5px] leading-6 text-slate-400">形容得越具体越好：主体 + 细节 + 光影 + 氛围。选好风格和尺寸，点「开始生成」或按 <kbd class="rounded border border-white/15 bg-white/8 px-1.5 py-0.5 text-[11px]">Ctrl</kbd> + <kbd class="rounded border border-white/15 bg-white/8 px-1.5 py-0.5 text-[11px]">Enter</kbd>。</p>
+      </div>
+      <div class="relative rounded-2xl border border-white/8 bg-white/[.02] p-7">
+        <div class="mb-5 flex h-9 w-9 items-center justify-center rounded-full bg-white/8 text-sm font-bold text-white">3</div>
+        <h3 class="text-[15px] font-semibold">图已在文件夹里</h3>
+        <p class="mt-2 text-[13.5px] leading-6 text-slate-400">生成完直接预览，文件已自动落盘。点「打开文件夹」就能找到，也可以另存为 PNG / JPG。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 效果 ============ -->
+<section id="gallery" class="mx-auto max-w-6xl px-5 py-20">
+  <div class="reveal flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-medium tracking-[0.2em] text-pink-400/80">GALLERY</p>
+      <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">它画出来的东西</h2>
+      <p class="mt-4 max-w-xl text-[15px] leading-7 text-slate-400">下面两张都是默认设置下、一句中文提示词直接出的图，没有后期。</p>
+    </div>
+    <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-400">提示词：赛博朋克城市夜景，霓虹灯，雨后街道反光</span>
+  </div>
+
+  <div class="mt-9 grid gap-5 sm:grid-cols-2">
+    <figure class="group overflow-hidden rounded-2xl border border-white/8 bg-white/[.02]">
+      <img src="assets/gallery-1.png" alt="赛博朋克城市夜景示例" class="w-full transition duration-500 group-hover:scale-[1.02]" />
+      <figcaption class="flex items-center justify-between px-5 py-3.5 text-xs text-slate-500">
+        <span>1024 × 1024 · 风格：赛博朋克</span>
+        <span>单张约 7 秒</span>
+      </figcaption>
+    </figure>
+    <figure class="group overflow-hidden rounded-2xl border border-white/8 bg-white/[0.02]">
+      <img src="assets/gallery-2.png" alt="赛博朋克城市夜景示例 2" class="w-full transition duration-500 group-hover:scale-[1.02]" />
+      <figcaption class="flex items-center justify-between px-5 py-3.5 text-xs text-slate-500">
+        <span>1024 × 1024 · 风格：赛博朋克</span>
+        <span>免费通道 · 自动排队</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ 机制说明 ============ -->
+<section class="border-y border-white/5 bg-gradient-to-b from-white/[.02] to-transparent">
+  <div class="mx-auto grid max-w-6xl gap-12 px-5 py-20 md:grid-cols-2">
+    <div class="reveal">
+      <p class="text-xs font-medium tracking-[0.2em] text-emerald-400/80">HOW IT WORKS</p>
+      <h2 class="mt-3 text-3xl font-bold tracking-tight">免费，但不糊弄</h2>
+      <p class="mt-5 text-[15px] leading-7 text-slate-400">
+        出图走的是公开的免费图像接口，模型固定为 <span class="text-slate-200 font-medium">flux</span>，不需要任何 Key。
+        代价是免费通道有频率限制：<span class="text-slate-200">同一 IP 每 45 秒 1 张</span>。
+      </p>
+      <p class="mt-4 text-[15px] leading-7 text-slate-400">
+        大多数工具遇到这种限制会直接报「生成失败」。这里的做法是读服务器返回的冷却时间，<span class="text-slate-200">倒计时结束后自动重试</span>，
+        界面上显示「免费额度冷却：27 秒后自动重试」。
+      </p>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a href="https://pan.quark.cn/s/725fef0784b1" target="_blank" rel="noopener" class="btn-primary rounded-xl px-5 py-2.5 text-sm font-medium text-white">下载体验</a>
+        <a href="#faq" class="rounded-xl border border-white/12 bg-white/5 px-5 py-2.5 text-sm text-slate-200 transition hover:bg-white/10">看常见问题</a>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <div class="glass rounded-2xl p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium">单张预估耗时</span>
+          <span class="rounded-full bg-blue-500/12 px-2.5 py-1 text-[11px] text-blue-300">自动校准</span>
+        </div>
+        <pre class="mt-3 overflow-x-auto rounded-xl bg-black/40 p-4 text-[12.5px] leading-6 text-slate-300"><code>单张 ≈ 5 + (宽 × 高) / 160000  秒
+1024×1024 ≈ 11.6 秒
+
+总耗时 ≈ 单张 × 数量 + 45 × (数量-1)</code></pre>
+      </div>
+
+      <div class="glass rounded-2xl p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium">请求长这样</span>
+          <span class="rounded-full bg-violet-500/12 px-2.5 py-1 text-[11px] text-violet-300">GET</span>
+        </div>
+        <pre class="mt-3 overflow-x-auto rounded-xl bg-black/40 p-4 text-[12px] leading-6 text-slate-400"><code><span class="text-emerald-400">https://image.pollinations.ai/prompt/</span>&lt;提示词&gt;
+  ?width=1024&amp;height=1024
+  &amp;model=flux&amp;nologo=true&amp;seed=&lt;随机&gt;</code></pre>
+      </div>
+
+      <div class="rounded-2xl border border-amber-400/20 bg-amber-400/[.06] p-5 text-[13px] leading-6 text-amber-200/80">
+        想去掉 45 秒限制和水印？界面上有一栏可选的 Token，去 <span class="text-amber-100">enter.pollinations.ai</span> 免费领一个填进去就行。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq" class="mx-auto max-w-3xl px-5 py-20">
+  <div class="reveal text-center">
+    <p class="text-xs font-medium tracking-[0.2em] text-slate-500">FAQ</p>
+    <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">你可能会问</h2>
+  </div>
+
+  <div class="mt-10 space-y-3">
+    <details class="glass group rounded-2xl px-5 py-4" open>
+      <summary class="flex cursor-pointer list-none items-center justify-between text-[14.5px] font-medium">
+        真的免费吗？有没有隐藏收费？
+        <svg class="chev h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <p class="mt-3 text-[13.5px] leading-7 text-slate-400">完全免费。不注册、不登录、不要 API Key、没有会员。出图用的是公开免费接口，代价是每 45 秒 1 张的频率限制，以及图片右下角有个小水印。</p>
+    </details>
+
+    <details class="glass group rounded-2xl px-5 py-4">
+      <summary class="flex cursor-pointer list-none items-center justify-between text-[14.5px] font-medium">
+        为什么有时候要等几十秒？
+        <svg class="chev h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <p class="mt-3 text-[13.5px] leading-7 text-slate-400">两种原因：一是免费额度冷却（固定 45 秒一张，多张生成时会依次排队）；二是服务端排队。程序都会给出倒计时，不会让你干等。填 Token 可以取消 45 秒限制。</p>
+    </details>
+
+    <details class="glass group rounded-2xl px-5 py-4">
+      <summary class="flex cursor-pointer list-none items-center justify-between text-[14.5px] font-medium">
+        杀毒软件报警怎么办？
+        <svg class="chev h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <p class="mt-3 text-[13.5px] leading-7 text-slate-400">程序用的是自签名证书（签名者 jiahua），不是付费 CA 证书，所以会显示「未知发布者」，部分杀软可能启发式误报。压缩包里有完整源码和编译脚本，可以自己编一个；也可以把包里附带的证书导入「受信任的根证书颁发机构」。</p>
+    </details>
+
+    <details class="glass group rounded-2xl px-5 py-4">
+      <summary class="flex cursor-pointer list-none items-center justify-between text-[14.5px] font-medium">
+        能离线用吗？
+        <svg class="chev h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <p class="mt-3 text-[13.5px] leading-7 text-slate-400">不能。出图在云端完成，必须联网。程序本身很小，不跑本地模型，所以对显卡没有要求，老笔记本也能用。</p>
+    </details>
+
+    <details class="glass group rounded-2xl px-5 py-4">
+      <summary class="flex cursor-pointer list-none items-center justify-between text-[14.5px] font-medium">
+        生成的图能商用吗？
+        <svg class="chev h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <p class="mt-3 text-[13.5px] leading-7 text-slate-400">工具本身随你使用。但图片的版权与商用许可取决于所用服务的条款，商用前请自行确认，别把这里当法律依据。</p>
+    </details>
+
+    <details class="glass group rounded-2xl px-5 py-4">
+      <summary class="flex cursor-pointer list-none items-center justify-between text-[14.5px] font-medium">
+        支持哪些系统？
+        <svg class="chev h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <p class="mt-3 text-[13.5px] leading-7 text-slate-400">Windows 10 / 11 64 位实测通过；Windows 8.1 / 7 SP1 理论可用（需 .NET Framework 4.5+）。不支持 macOS、Linux、手机。</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ 下载 ============ -->
+<section id="download" class="mx-auto max-w-5xl px-5 pb-24">
+  <div class="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-blue-600/18 via-violet-600/14 to-pink-600/16 p-8 sm:p-12">
+    <div class="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-violet-500/25 blur-3xl"></div>
+    <div class="absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-blue-500/20 blur-3xl"></div>
+
+    <div class="relative">
+      <div class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs text-white/80">
+        v1.1 · 带图标 · 已签名
+      </div>
+      <h2 class="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">现在就下载</h2>
+      <p class="mt-4 max-w-xl text-[15px] leading-7 text-slate-300/80">
+        压缩包约 500KB，包含主程序、两张示例图、完整源码和证书。解压即用，不需要安装。
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center gap-4">
+        <a href="https://pan.quark.cn/s/725fef0784b1" target="_blank" rel="noopener"
+           class="btn-primary inline-flex items-center gap-2 rounded-xl px-6 py-3 text-[15px] font-semibold text-white">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          夸克网盘下载
+        </a>
+        <span class="text-[13px] text-slate-400">无需提取码</span>
+      </div>
+
+      <div class="mt-8 grid gap-3 text-[13px] text-slate-400 sm:grid-cols-2">
+        <div class="rounded-xl border border-white/8 bg-black/20 p-4">
+          <div class="mb-2 font-medium text-slate-200">包内结构</div>
+          <pre class="overflow-x-auto text-[12px] leading-6 text-slate-400"><code>无限作图/
+├─ 无限作图.exe
+├─ README.md
+├─ 示例1.png / 示例2.png
+├─ 源码/
+└─ 证书/</code></pre>
+        </div>
+        <div class="rounded-xl border border-white/8 bg-black/20 p-4">
+          <div class="mb-2 font-medium text-slate-200">运行要求</div>
+          <ul class="space-y-1.5 text-[12.5px] leading-6">
+            <li>· Windows 10 / 11（64 位）</li>
+            <li>· 需要联网</li>
+            <li>· 不需要 Python / Node / .NET SDK</li>
+            <li>· 不需要管理员权限</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 官方抖音 ============ -->
+<section id="douyin" class="mx-auto max-w-6xl px-5 pb-20">
+  <div class="relative overflow-hidden rounded-3xl border border-white/10 bg-[#0a0b10] p-7 sm:p-9">
+    <div class="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-[#25F4EE]/12 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 right-0 h-64 w-64 rounded-full bg-[#FE2C55]/16 blur-3xl"></div>
+
+    <div class="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-5">
+        <!-- 抖音图标：点击跳转 -->
+        <a href="https://www.douyin.com/user/MS4wLjABAAAAjWW8RAt0Q6cEx_r1G8xsOdEaLOdot9GC5UDVp8OgUyPOT0JaMb2GUAl8a6D5XLxt?from_tab_name=main"
+           target="_blank" rel="noopener" aria-label="打开官方抖音主页"
+           class="group relative grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-black ring-1 ring-white/12 transition duration-200 hover:-translate-y-0.5 hover:ring-white/30"
+           style="box-shadow:0 14px 34px -16px rgba(254,44,85,.65)">
+          <svg viewBox="0 0 24 24" class="h-9 w-9" aria-hidden="true">
+            <path fill="#25F4EE" opacity=".9" transform="translate(-0.55,0.35)"
+                  d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
+            <path fill="#FE2C55" opacity=".9" transform="translate(0.55,-0.35)"
+                  d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
+            <path fill="#fff"
+                  d="M12.53.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/>
+          </svg>
+        </a>
+
+        <div>
+          <div class="text-[17px] font-semibold">官方抖音</div>
+          <div class="mt-1 text-[13px] leading-6 text-slate-400">工具更新与出图演示</div>
+        </div>
+      </div>
+
+      <a href="https://www.douyin.com/user/MS4wLjABAAAAjWW8RAt0Q6cEx_r1G8xsOdEaLOdot9GC5UDVp8OgUyPOT0JaMb2GUAl8a6D5XLxt?from_tab_name=main"
+         target="_blank" rel="noopener"
+         class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FE2C55] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_-14px_rgba(254,44,85,.9)] transition hover:-translate-y-0.5 hover:brightness-110">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+        打开主页
+      </a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ 页脚 ============ -->
+<footer class="border-t border-white/5 bg-black/40">
+  <div class="mx-auto max-w-6xl px-5 py-10">
+    <div class="flex flex-col items-center justify-between gap-6 sm:flex-row">
+      <div class="flex items-center gap-3">
+        <img src="assets/icon.png" alt="图标" class="h-8 w-8 rounded-lg" />
+        <div>
+          <div class="text-sm font-medium">无限作图</div>
+          <div class="text-[11.5px] text-slate-500">26KB 的免费 AI 画图工具</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-6 text-[13px] text-slate-400">
+        <a href="#features" class="transition hover:text-white">功能</a>
+        <a href="#faq" class="transition hover:text-white">常见问题</a>
+        <a href="https://www.douyin.com/user/MS4wLjABAAAAjWW8RAt0Q6cEx_r1G8xsOdEaLOdot9GC5UDVp8OgUyPOT0JaMb2GUAl8a6D5XLxt?from_tab_name=main" target="_blank" rel="noopener" class="transition hover:text-white">抖音</a>
+        <a href="https://pan.quark.cn/s/725fef0784b1" target="_blank" rel="noopener" class="transition hover:text-white">下载</a>
+      </div>
+    </div>
+
+    <p class="mt-8 text-center text-[11.5px] leading-5 text-slate-600">
+      出图由第三方免费服务提供，其可用性、内容审核与画质均不保证。请遵守相关法律法规与平台条款，不要用于生成违法违规内容。<br />
+      免费服务可能随时调整策略（限流阈值、是否带水印等），届时可能需要同步更新程序。
+    </p>
+  </div>
+</footer>
+
+<script>
+  // 滚动淡入
+  (function () {
+    var els = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      els.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    els.forEach(function (el) { io.observe(el); });
+  })();
+</script>
+</body>
+</html>
