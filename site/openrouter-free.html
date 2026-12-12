@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>OpenRouter 免费模型导航</title>
+<title>OpenRouter 模型导航 · 免费 & 国产</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>" />
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
@@ -11,24 +11,29 @@
   .card{transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease}
   .card:hover{transform:translateY(-3px);box-shadow:0 12px 28px -12px rgba(14,165,233,.35);border-color:rgba(14,165,233,.45)}
   .line2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tab-active{background:#0284c7;color:#fff}
 </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
 
 <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/85 backdrop-blur">
-  <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
     <div class="flex items-center gap-3">
       <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-lg text-white">🔗</div>
       <div>
-        <h1 class="text-base font-bold leading-tight">OpenRouter 免费模型</h1>
-        <p class="text-[11px] text-slate-500">点击卡片直达官方模型页</p>
+        <h1 class="text-base font-bold leading-tight">OpenRouter 模型导航</h1>
+        <p class="text-[11px] text-slate-500">免费模型 + 国产模型 · 点击直达官方页</p>
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <span id="countBadge" class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">— 个免费模型</span>
-      <a href="https://openrouter.ai/models?max_price=0" target="_blank" rel="noopener"
+      <span id="countBadge" class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">— 个模型</span>
+      <a href="https://openrouter.ai/models" target="_blank" rel="noopener"
          class="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 transition">OpenRouter 官网</a>
     </div>
+  </div>
+  <div class="mx-auto flex max-w-6xl gap-2 px-4 pb-3">
+    <button data-scope="free" class="scope-btn tab-active rounded-lg px-4 py-1.5 text-sm font-medium">免费模型 <span id="freeCount" class="opacity-80"></span></button>
+    <button data-scope="cn" class="scope-btn rounded-lg bg-slate-100 text-slate-600 px-4 py-1.5 text-sm font-medium hover:bg-slate-200">国产模型 <span id="cnCount" class="opacity-80"></span></button>
   </div>
 </header>
 
@@ -36,11 +41,17 @@
   <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
     <div class="relative flex-1">
       <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-      <input id="search" type="search" placeholder="搜索模型名 / 提供商（如 nvidia、google）"
+      <input id="search" type="search" placeholder="搜索模型名 / 提供商（如 deepseek、模型 id）"
              class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200" />
     </div>
     <select id="provider" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200">
       <option value="">全部提供商</option>
+    </select>
+    <select id="sort" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200">
+      <option value="default">默认排序</option>
+      <option value="price-asc">价格从低到高</option>
+      <option value="price-desc">价格从高到低</option>
+      <option value="ctx-desc">上下文最大</option>
     </select>
   </div>
 
@@ -50,39 +61,168 @@
 
 <footer class="mt-10 border-t border-slate-200 bg-white py-8">
   <div class="mx-auto max-w-6xl px-4 text-center text-xs leading-6 text-slate-500">
-    <p>数据来源：<a class="text-sky-600 hover:underline" href="https://openrouter.ai/models" target="_blank" rel="noopener">OpenRouter 官方模型列表</a>，免费额度与可用性以官网为准</p>
+    <p>数据来源：<a class="text-sky-600 hover:underline" href="https://openrouter.ai/models" target="_blank" rel="noopener">OpenRouter 官方模型列表</a>（抓取于 2026-12-12），价格以官网为准</p>
     <p>本站不存储任何 API Key，点击卡片跳转 OpenRouter 官方页面</p>
   </div>
 </footer>
 
 <script>
-  // 免费模型（2026-12-12 抓取，pricing.prompt = pricing.completion = 0）
-  const MODELS = [
-    { id: 'meta/muse-ember-1.1:free', name: 'Meta: Muse Ember 1.1 (free)', provider: 'meta', context: 1048576, modality: 'text+image+file+audio+video->text', desc: 'Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember). It is suited for high-volume coding and agent work, such as coding subtasks, document...' },
-    { id: '~recursive/flint-latest:free', name: 'Recursive: Flint Latest (free)', provider: '~recursive', context: 262144, modality: 'text->text', desc: 'This model always redirects to the latest model in the Flint family.' },
-    { id: 'recursive/flint-v1.1:free', name: 'Recursive: Flint 1.1 (free)', provider: 'recursive', context: 262144, modality: 'text->text', desc: 'Flint 1.1 is an open-weight mixture-of-experts model from Recursive, with about 2.5B active parameters out of 39.8B total, built for coding agents. It improves agentic coding, multi-turn tool use, and...' },
-    { id: 'scaledown/toolcall:free', name: 'ScaleDown: Toolcall (free)', provider: 'scaledown', context: 1000000, modality: 'text->text', desc: 'Toolcall is a Constrained Decoding Model (CDM) from ScaleDown. ScaleDown Toolcall is constrained to the tools you supply, so it never generates text or content: it only returns the tool...' },
-    { id: 'liquid/lfm-3-1.7b:free', name: 'LiquidAI: LFM3-1.7B (free)', provider: 'liquid', context: 262144, modality: 'text->text', desc: 'A compact 1.7B-parameter text model with a 256K-token context, post-trained for agents, tool calling, and structured outputs. It reasons before it answers. Prompts and outputs may be retained and used...' },
-    { id: 'nvidia/nemotron-3.5-super-vl:free', name: 'NVIDIA: Nemotron 3.5 Super VL (free)', provider: 'nvidia', context: 1000000, modality: 'text+image+video->text', desc: 'NVIDIA Nemotron 3.5 Super VL is an open multimodal mixture-of-experts model from NVIDIA, with 12B active parameters out of 120B total. It takes text, images, documents, GUI screenshots, and video...' },
-    { id: 'nvidia/nemotron-3.5-lightning:free', name: 'NVIDIA: Nemotron 3.5 Lightning (free)', provider: 'nvidia', context: 1000000, modality: 'text->text', desc: 'NVIDIA Nemotron 3.5 Lightning is an open mixture-of-experts model from NVIDIA, with 3B active parameters out of 30B total. It is suited for high-throughput agentic workloads and specialized tasks that...' },
-    { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', name: 'NVIDIA: Nemotron 3 Ultra (free)', provider: 'nvidia', context: 1000000, modality: 'text->text', desc: 'NVIDIA Nemotron 3 Ultra is an open frontier-reasoning and orchestration model from NVIDIA, with 55B active parameters out of 550B total (MoE). Built on a hybrid Transformer-Mamba mixture-of-experts architecture, it...' },
-    { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', name: 'NVIDIA: Nemotron 3 Nano Omni (free)', provider: 'nvidia', context: 256000, modality: 'text+image+audio+video->text', desc: 'NVIDIA Nemotron ?3 Nano Omni is a 30B-A3B open multimodal model designed to function as a perception and context sub-agent in enterprise agent systems. It accepts text, image, video, and...' },
-    { id: 'google/gemma-4-26b-a4b-it:free', name: 'Google: Gemma 4 26B A4B  (free)', provider: 'google', context: 262144, modality: 'text+image+video->text', desc: 'Gemma 4 26B A4B IT is an instruction-tuned Mixture-of-Experts (MoE) model from Google DeepMind. Despite 25.2B total parameters, only 3.8B activate per token during inference ?delivering near-31B quality at...' },
-    { id: 'google/gemma-4-31b-it:free', name: 'Google: Gemma 4 31B (free)', provider: 'google', context: 262144, modality: 'text+image+video->text', desc: 'Gemma 4 31B Instruct is Google DeepMind\'s 30.7B dense multimodal model supporting text and image input with text output. Features a 256K token context window, configurable thinking/reasoning mode, native function...' },
-    { id: 'google/lyria-3-pro-preview', name: 'Google: Lyria 3 Pro Preview', provider: 'google', context: 1048576, modality: 'text+image->text+audio', desc: 'Full-length songs are priced at $0.08 per song. Lyria 3 is Google\'s family of music generation models, available through the Gemini API. With Lyria 3, you can generate high-quality, 48kHz...' },
-    { id: 'google/lyria-3-clip-preview', name: 'Google: Lyria 3 Clip Preview', provider: 'google', context: 1048576, modality: 'text+image->text+audio', desc: '30 second duration clips are priced at $0.04 per clip. Lyria 3 is Google\'s family of music generation models, available through the Gemini API. With Lyria 3, you can generate...' },
-    { id: 'openrouter/free', name: 'Free Models Router', provider: 'openrouter', context: 200000, modality: 'text+image->text', desc: 'The simplest way to get free inference. openrouter/free is a router that selects free models at random from the models available on OpenRouter. The router smartly filters for models that...' }
+  // ============ 免费模型（pricing.prompt = pricing.completion = 0） ============
+  const FREE_MODELS = [
+    { id:'~recursive/flint-latest:free', name:'Recursive: Flint Latest (free)', provider:'~recursive', context:262144, modality:'text->text', pin:0, pout:0, desc:'This model always redirects to the latest model in the Flint family.' },
+    { id:'google/gemma-4-26b-a4b-it:free', name:'Google: Gemma 4 26B A4B  (free)', provider:'Google', context:262144, modality:'text+image+video->text', pin:0, pout:0, desc:'Gemma 4 26B A4B IT is an instruction-tuned Mixture-of-Experts (MoE) model from Google DeepMind. Despite 25.2B total parameters, only 3.8B activate per token during inference ?delivering near-31B quality at...' },
+    { id:'google/gemma-4-31b-it:free', name:'Google: Gemma 4 31B (free)', provider:'Google', context:262144, modality:'text+image+video->text', pin:0, pout:0, desc:'Gemma 4 31B Instruct is Google DeepMind\'s 30.7B dense multimodal model supporting text and image input with text output. Features a 256K token context window, configurable thinking/reasoning mode, native function...' },
+    { id:'google/lyria-3-clip-preview', name:'Google: Lyria 3 Clip Preview', provider:'Google', context:1048576, modality:'text+image->text+audio', pin:0, pout:0, desc:'30 second duration clips are priced at $0.04 per clip. Lyria 3 is Google\'s family of music generation models, available through the Gemini API. With Lyria 3, you can generate...' },
+    { id:'google/lyria-3-pro-preview', name:'Google: Lyria 3 Pro Preview', provider:'Google', context:1048576, modality:'text+image->text+audio', pin:0, pout:0, desc:'Full-length songs are priced at $0.08 per song. Lyria 3 is Google\'s family of music generation models, available through the Gemini API. With Lyria 3, you can generate high-quality, 48kHz...' },
+    { id:'liquid/lfm-3-1.7b:free', name:'LiquidAI: LFM3-1.7B (free)', provider:'Liquid', context:262144, modality:'text->text', pin:0, pout:0, desc:'A compact 1.7B-parameter text model with a 256K-token context, post-trained for agents, tool calling, and structured outputs. It reasons before it answers. Prompts and outputs may be retained and used...' },
+    { id:'meta/muse-ember-1.1:free', name:'Meta: Muse Ember 1.1 (free)', provider:'Meta', context:1048576, modality:'text+image+file+audio+video->text', pin:0, pout:0, desc:'Muse Ember 1.1 is a lightweight execution model from Meta and the successor to [Muse Ember](/meta/muse-ember). It is suited for high-volume coding and agent work, such as coding subtasks, document...' },
+    { id:'nvidia/nemotron-3.5-lightning:free', name:'NVIDIA: Nemotron 3.5 Lightning (free)', provider:'NVIDIA', context:1000000, modality:'text->text', pin:0, pout:0, desc:'NVIDIA Nemotron 3.5 Lightning is an open mixture-of-experts model from NVIDIA, with 3B active parameters out of 30B total. It is suited for high-throughput agentic workloads and specialized tasks that...' },
+    { id:'nvidia/nemotron-3.5-super-vl:free', name:'NVIDIA: Nemotron 3.5 Super VL (free)', provider:'NVIDIA', context:1000000, modality:'text+image+video->text', pin:0, pout:0, desc:'NVIDIA Nemotron 3.5 Super VL is an open multimodal mixture-of-experts model from NVIDIA, with 12B active parameters out of 120B total. It takes text, images, documents, GUI screenshots, and video...' },
+    { id:'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', name:'NVIDIA: Nemotron 3 Nano Omni (free)', provider:'NVIDIA', context:256000, modality:'text+image+audio+video->text', pin:0, pout:0, desc:'NVIDIA Nemotron ?3 Nano Omni is a 30B-A3B open multimodal model designed to function as a perception and context sub-agent in enterprise agent systems. It accepts text, image, video, and...' },
+    { id:'nvidia/nemotron-3-ultra-550b-a55b:free', name:'NVIDIA: Nemotron 3 Ultra (free)', provider:'NVIDIA', context:1000000, modality:'text->text', pin:0, pout:0, desc:'NVIDIA Nemotron 3 Ultra is an open frontier-reasoning and orchestration model from NVIDIA, with 55B active parameters out of 550B total (MoE). Built on a hybrid Transformer-Mamba mixture-of-experts architecture, it...' },
+    { id:'openrouter/free', name:'Free Models Router', provider:'OpenRouter', context:200000, modality:'text+image->text', pin:0, pout:0, desc:'The simplest way to get free inference. openrouter/free is a router that selects free models at random from the models available on OpenRouter. The router smartly filters for models that...' },
+    { id:'recursive/flint-v1.1:free', name:'Recursive: Flint 1.1 (free)', provider:'Recursive', context:262144, modality:'text->text', pin:0, pout:0, desc:'Flint 1.1 is an open-weight mixture-of-experts model from Recursive, with about 2.5B active parameters out of 39.8B total, built for coding agents. It improves agentic coding, multi-turn tool use, and...' },
+    { id:'scaledown/toolcall:free', name:'ScaleDown: Toolcall (free)', provider:'ScaleDown', context:1000000, modality:'text->text', pin:0, pout:0, desc:'Toolcall is a Constrained Decoding Model (CDM) from ScaleDown. ScaleDown Toolcall is constrained to the tools you supply, so it never generates text or content: it only returns the tool...' }
+  ];
+
+  // ============ 国产模型（含价格，单位：美元 / 百万 token） ============
+  const CN_MODELS = [
+    { id:'baidu/ernie-5.5-flash-preview', name:'Baidu: ERNIE-5.5-Flash-Preview', provider:'百度文心', context:1024000, modality:'text->text', pin:0.28, pout:1.13, desc:'ERNIE 5.5 Flash Preview is the latest foundation model in the ERNIE family, with comprehensive improvements in coding, agentic capabilities, knowledge work, and deep research. It has 280 billion total...' },
+    { id:'baidu/ernie-light-dt-1.0-intl', name:'Baidu: ERNIE-Light-DT-1.0', provider:'百度文心', context:1024000, modality:'text->text', pin:1.13, pout:3.94, desc:'ERNIE-Light-DT-1.0 is based on open-source GLM models and includes research findings from Baidu Search\'s Lightning large model. It features Baidu Sparse Attention (BSA), a unique sparse attention mechanism developed by...' },
+    { id:'bytedance/ui-tars-1.5-7b', name:'ByteDance: UI-TARS 7B ', provider:'字节跳动', context:128000, modality:'text+image->text', pin:0.1, pout:0.2, desc:'UI-TARS-1.5 is a multimodal vision-language agent optimized for GUI-based environments, including desktop interfaces, web browsers, mobile systems, and games. Built by ByteDance, it builds upon the UI-TARS framework with reinforcement...' },
+    { id:'bytedance-seed/seed-2.0-lite', name:'ByteDance Seed: Seed-2.0-Lite', provider:'字节Seed', context:262144, modality:'text+image+video->text', pin:0.25, pout:2, desc:'Seed-2.0-Lite is a versatile, cost fficient enterprise workhorse that delivers strong multimodal and agent capabilities while offering noticeably lower latency, making it a practical default choice for most production workloads across...' },
+    { id:'bytedance-seed/seed-2.0-mini', name:'ByteDance Seed: Seed-2.0-Mini', provider:'字节Seed', context:262144, modality:'text+image+video->text', pin:0.1, pout:0.4, desc:'Seed-2.0-mini targets latency-sensitive, high-concurrency, and cost-sensitive scenarios, emphasizing fast response and flexible inference deployment. It delivers performance comparable to ByteDance-Seed-1.6, supports 256k context, four reasoning effort modes (minimal/low/medium/high), multimodal understanding,...' },
+    { id:'bytedance-seed/seed-2-1-turbo', name:'ByteDance Seed: Seed 2.1 Turbo', provider:'字节Seed', context:262144, modality:'text+image+video->text', pin:0.5, pout:2.5, desc:'Seed 2.1 Turbo is a multimodal model from ByteDance Seed for coding and long-horizon agent workflows. It is suited for end-to-end software delivery, multi-step task execution, and understanding visual and...' },
+    { id:'deepseek/deepseek-chat', name:'DeepSeek: DeepSeek V3', provider:'DeepSeek', context:163840, modality:'text->text', pin:0.32, pout:0.89, desc:'DeepSeek-V3 is the latest model from the DeepSeek team, building upon the instruction following and coding abilities of the previous versions. Pre-trained on nearly 15 trillion tokens, the reported evaluations...' },
+    { id:'deepseek/deepseek-chat-v3.1', name:'DeepSeek: DeepSeek V3.1', provider:'DeepSeek', context:163840, modality:'text->text', pin:0.25, pout:0.95, desc:'DeepSeek-V3.1 is a large hybrid reasoning model (671B parameters, 37B active) that supports both thinking and non-thinking modes via prompt templates. It extends the DeepSeek-V3 base with a two-phase long-context...' },
+    { id:'deepseek/deepseek-chat-v3-0324', name:'DeepSeek: DeepSeek V3 0324', provider:'DeepSeek', context:163840, modality:'text->text', pin:0.25, pout:1, desc:'DeepSeek V3, a 685B-parameter, mixture-of-experts model, is the latest iteration of the flagship chat model family from the DeepSeek team. It succeeds the [DeepSeek V3](/deepseek/deepseek-chat-v3) model and performs really well...' },
+    { id:'deepseek/deepseek-r1-0528', name:'DeepSeek: R1 0528', provider:'DeepSeek', context:163840, modality:'text->text', pin:0.5, pout:2.15, desc:'May 28th update to the [original DeepSeek R1](/deepseek/deepseek-r1) Performance on par with [OpenAI o1](/openai/o1), but open-sourced and with fully open reasoning tokens. It\'s 671B parameters in size, with 37B active...' },
+    { id:'deepseek/deepseek-v3.1-terminus', name:'DeepSeek: DeepSeek V3.1 Terminus', provider:'DeepSeek', context:163840, modality:'text->text', pin:0.27, pout:1, desc:'DeepSeek-V3.1 Terminus is an update to [DeepSeek V3.1](/deepseek/deepseek-chat-v3.1) that maintains the model\'s original capabilities while addressing issues reported by users, including language consistency and agent capabilities, further optimizing the model\'s...' },
+    { id:'deepseek/deepseek-v3.2', name:'DeepSeek: DeepSeek V3.2', provider:'DeepSeek', context:163840, modality:'text->text', pin:0.28, pout:0.42, desc:'DeepSeek-V3.2 is a large language model designed to harmonize high computational efficiency with strong reasoning and agentic tool-use performance. It introduces DeepSeek Sparse Attention (DSA), a fine-grained sparse attention mechanism...' },
+    { id:'deepseek/deepseek-v3.2-exp', name:'DeepSeek: DeepSeek V3.2 Exp', provider:'DeepSeek', context:163840, modality:'text->text', pin:0.27, pout:0.41, desc:'DeepSeek-V3.2-Exp is an experimental large language model released by DeepSeek as an intermediate step between V3.1 and future architectures. It introduces DeepSeek Sparse Attention (DSA), a fine-grained sparse attention mechanism...' },
+    { id:'deepseek/deepseek-v4.1-flash', name:'DeepSeek: DeepSeek V4.1 Flash', provider:'DeepSeek', context:1048576, modality:'text+image->text', pin:0.05, pout:0.48, desc:'DeepSeek V4.1 Flash is a sparse mixture-of-experts model from DeepSeek, and the first built on the company\'s Causal Encoder-Decoder (CED) architecture. It activates 8B parameters on input and 16B on...' },
+    { id:'deepseek/deepseek-v4.1-flash:batch', name:'DeepSeek: DeepSeek V4.1 Flash (batch)', provider:'DeepSeek', context:1048576, modality:'text+image->text', pin:0.05, pout:0.15, desc:'DeepSeek V4.1 Flash is a sparse mixture-of-experts model from DeepSeek, and the first built on the company\'s Causal Encoder-Decoder (CED) architecture. It activates 8B parameters on input and 16B on...' },
+    { id:'deepseek/deepseek-v4.1-flash-1017', name:'DeepSeek: DeepSeek V4.1 Flash 1017', provider:'DeepSeek', context:1048576, modality:'text+image->text', pin:0.15, pout:0.6, desc:'DeepSeek V4.1 Flash 1017 is the October 17, 2026 snapshot of DeepSeek V4.1 Flash, served by DeepSeek under the `deepseek-flash` API model name. V4.1 Flash is a sparse mixture-of-experts model...' },
+    { id:'deepseek/deepseek-v4.1-flash-1017:batch', name:'DeepSeek: DeepSeek V4.1 Flash 1017 (batch)', provider:'DeepSeek', context:1048576, modality:'text+image->text', pin:0.035, pout:0.149, desc:'DeepSeek V4.1 Flash 1017 is the October 17, 2026 snapshot of DeepSeek V4.1 Flash, served by DeepSeek under the `deepseek-flash` API model name. V4.1 Flash is a sparse mixture-of-experts model...' },
+    { id:'deepseek/deepseek-v4.1-flash-1017:tee', name:'DeepSeek: DeepSeek V4.1 Flash 1017 (TEE)', provider:'DeepSeek', context:1048576, modality:'text+image->text', pin:0.3, pout:1.2, desc:'DeepSeek V4.1 Flash 1017 is the October 17, 2026 snapshot of DeepSeek V4.1 Flash, served by DeepSeek under the `deepseek-flash` API model name. V4.1 Flash is a sparse mixture-of-experts model...' },
+    { id:'deepseek/deepseek-v4-flash', name:'DeepSeek: DeepSeek V4 Flash 0423', provider:'DeepSeek', context:1048576, modality:'text->text', pin:0.09, pout:0.18, desc:'DeepSeek V4 Flash is an efficiency-optimized Mixture-of-Experts model from DeepSeek with 284B total parameters and 13B activated parameters, supporting a 1M-token context window. It is designed for fast inference and...' },
+    { id:'deepseek/deepseek-v4-flash-0731', name:'DeepSeek: DeepSeek V4 Flash 0731', provider:'DeepSeek', context:1048576, modality:'text->text', pin:0.06, pout:0.18, desc:'DeepSeek V4 Flash 0731 is a sparse mixture-of-experts model from DeepSeek, with 13B active parameters out of 284B total. This re-post-trained revision is suited for coding, reasoning, and agent workflows....' },
+    { id:'deepseek/deepseek-v4-flash-0731:batch', name:'DeepSeek: DeepSeek V4 Flash 0731 (batch)', provider:'DeepSeek', context:1048576, modality:'text->text', pin:0.048, pout:0.144, desc:'DeepSeek V4 Flash 0731 is a sparse mixture-of-experts model from DeepSeek, with 13B active parameters out of 284B total. This re-post-trained revision is suited for coding, reasoning, and agent workflows....' },
+    { id:'deepseek/deepseek-v4-flash-vision-exp', name:'DeepSeek: DeepSeek V4 Flash Vision Exp', provider:'DeepSeek', context:1048576, modality:'text+image->text', pin:0.216, pout:0.647, desc:'DeepSeek V4 Flash Vision Exp is an experimental vision-enabled version of [DeepSeek V4 Flash 0731](https://openrouter.ai/deepseek/deepseek-v4-flash-0731) from DeepSeek, adding image understanding while matching the base model on text capabilities including agents,...' },
+    { id:'deepseek/deepseek-v4-pro', name:'DeepSeek: DeepSeek V4 Pro 0423', provider:'DeepSeek', context:1048576, modality:'text->text', pin:0.299, pout:1.537, desc:'DeepSeek V4 Pro is a large-scale Mixture-of-Experts model from DeepSeek with 1.6T total parameters and 49B activated parameters, supporting a 1M-token context window. It is designed for advanced reasoning, coding,...' },
+    { id:'deepseek/deepseek-v4-pro-0813', name:'DeepSeek: DeepSeek V4 Pro 0813', provider:'DeepSeek', context:1048576, modality:'text->text', pin:0.55, pout:2, desc:'DeepSeek V4 Pro 0813 is a large-scale mixture-of-experts model from DeepSeek. This is the GA release of DeepSeek V4 Pro.' },
+    { id:'minimax/minimax-m2.5', name:'MiniMax: MiniMax M2.5', provider:'MiniMax', context:65536, modality:'text->text', pin:0.3, pout:1.2, desc:'MiniMax-M2.5 is a SOTA large language model designed for real-world productivity. Trained in a diverse range of complex real-world digital working environments, M2.5 builds upon the coding expertise of M2.1...' },
+    { id:'minimax/minimax-m2.7', name:'MiniMax: MiniMax M2.7', provider:'MiniMax', context:196608, modality:'text->text', pin:0.6, pout:1.8, desc:'MiniMax-M2.7 is a next-generation large language model designed for autonomous, real-world productivity and continuous improvement. Built to actively participate in its own evolution, M2.7 integrates advanced agentic capabilities through multi-agent...' },
+    { id:'minimax/minimax-m3', name:'MiniMax: MiniMax M3', provider:'MiniMax', context:1048576, modality:'text+image+video->text', pin:0.3, pout:1.2, desc:'MiniMax-M3 is a multimodal foundation model from MiniMax. It supports text, image, and video inputs with text output, a 1M-token context window, and is suited for long-horizon agentic work, coding,...' },
+    { id:'minimax/minimax-m3.1-flash', name:'MiniMax: MiniMax M3.1 Flash', provider:'MiniMax', context:1048576, modality:'text+image+video->text', pin:0.15, pout:0.6, desc:'MiniMax-M3.1-Flash is a multimodal model from MiniMax. Compared with M3, it delivers significant improvements across multiple benchmarks, particularly in complex agentic tasks, coding, and cybersecurity. It is built for complex,...' },
+    { id:'minimax/minimax-m3:batch', name:'MiniMax: MiniMax M3 (batch)', provider:'MiniMax', context:524288, modality:'text+image+video->text', pin:0.224, pout:0.88, desc:'MiniMax-M3 is a multimodal foundation model from MiniMax. It supports text, image, and video inputs with text output, a 1M-token context window, and is suited for long-horizon agentic work, coding,...' },
+    { id:'minimax/minimax-m4', name:'MiniMax: MiniMax M4', provider:'MiniMax', context:1000000, modality:'text+image+video->text', pin:0.8, pout:3.1, desc:'MiniMax M4 is a flagship open-weight multimodal reasoning model from MiniMax, with 66B active / 2.74T total parameters. It is suited for demanding agentic workloads, including complex software engineering, long-horizon...' },
+    { id:'moonshotai/kimi-k2.5', name:'MoonshotAI: Kimi K2.5', provider:'月之暗面', context:262144, modality:'text+image->text', pin:0.5, pout:2.5, desc:'Kimi K2.5 is Moonshot AI\'s native multimodal model, delivering state-of-the-art visual coding capability and a self-directed agent swarm paradigm. Built on Kimi K2 with continued pretraining over approximately 15T mixed...' },
+    { id:'moonshotai/kimi-k2.6', name:'MoonshotAI: Kimi K2.6', provider:'月之暗面', context:262144, modality:'text+image->text', pin:0.65, pout:3.41, desc:'Kimi K2.6 is Moonshot AI\'s next-generation multimodal model, designed for long-horizon coding, coding-driven UI/UX generation, and multi-agent orchestration. It handles complex end-to-end coding tasks across Python, Rust, and Go, and...' },
+    { id:'moonshotai/kimi-k2.7-code', name:'MoonshotAI: Kimi K2.7 Code', provider:'月之暗面', context:262144, modality:'text+image->text', pin:0.63, pout:3.5, desc:'MoonshotAI: Kimi K2.7 Code is a coding-focused model in Moonshot AI\'s Kimi K2 family, built to complete end-to-end programming tasks reliably over long contexts. It uses a native multimodal mixture-of-experts...' },
+    { id:'moonshotai/kimi-k3', name:'MoonshotAI: Kimi K3', provider:'月之暗面', context:1048576, modality:'text+image+video->text', pin:0.192, pout:15.9, desc:'Kimi K3 is a 2.8T parameter open-weight multimodal reasoning model from Moonshot AI. It is suited for complex coding, knowledge work, and long-horizon agentic workflows, and is particularly strong at...' },
+    { id:'moonshotai/kimi-k3.1-pro', name:'MoonshotAI: Kimi K3.1 Pro', provider:'月之暗面', context:1048576, modality:'text+image+video->text', pin:0.253, pout:8.1, desc:'Kimi K3.1 Pro is Moonshot AI\'s flagship open-weight multimodal reasoning model and a post-trained successor to Kimi K3, with a 1M-token context window. It is built for long-horizon coding, 3D...' },
+    { id:'moonshotai/kimi-k3.1-pro:batch', name:'MoonshotAI: Kimi K3.1 Pro (batch)', provider:'月之暗面', context:1048576, modality:'text+image+video->text', pin:0.372, pout:5.583, desc:'Kimi K3.1 Pro is Moonshot AI\'s flagship open-weight multimodal reasoning model and a post-trained successor to Kimi K3, with a 1M-token context window. It is built for long-horizon coding, 3D...' },
+    { id:'moonshotai/kimi-k3:batch', name:'MoonshotAI: Kimi K3 (batch)', provider:'月之暗面', context:1048576, modality:'text+image+video->text', pin:2.28, pout:11.4, desc:'Kimi K3 is a 2.8T parameter open-weight multimodal reasoning model from Moonshot AI. It is suited for complex coding, knowledge work, and long-horizon agentic workflows, and is particularly strong at...' },
+    { id:'qwen/qwen-2.5-72b-instruct', name:'Qwen2.5 72B Instruct', provider:'阿里通义', context:32768, modality:'text->text', pin:0.36, pout:0.4, desc:'Qwen2.5 72B is the latest series of Qwen large language models. Qwen2.5 brings the following improvements upon Qwen2: - Significantly more knowledge and has greatly improved capabilities in coding and...' },
+    { id:'qwen/qwen-2.5-coder-32b-instruct', name:'Qwen2.5 Coder 32B Instruct', provider:'阿里通义', context:32768, modality:'text->text', pin:0.66, pout:1, desc:'Qwen2.5-Coder is the latest series of Code-Specific Qwen large language models (formerly known as CodeQwen). Qwen2.5-Coder brings the following improvements upon CodeQwen1.5: - Significantly improvements in **code generation**, **code reasoning**...' },
+    { id:'qwen/qwen2.5-vl-72b-instruct', name:'Qwen: Qwen2.5 VL 72B Instruct', provider:'阿里通义', context:128000, modality:'text+image->text', pin:0.8, pout:1, desc:'Qwen2.5-VL is proficient in recognizing common objects such as flowers, birds, fish, and insects. It is also highly capable of analyzing texts, charts, icons, graphics, and layouts within images.' },
+    { id:'qwen/qwen3.5-122b-a10b', name:'Qwen: Qwen3.5-122B-A10B', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.26, pout:2.08, desc:'The Qwen3.5 122B-A10B native vision-language model is built on a hybrid architecture that integrates a linear attention mechanism with a sparse mixture-of-experts model, achieving higher inference efficiency. In terms of...' },
+    { id:'qwen/qwen3.5-27b', name:'Qwen: Qwen3.5-27B', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.26, pout:2.6, desc:'The Qwen3.5 27B native vision-language Dense model incorporates a linear attention mechanism, delivering fast response times while balancing inference speed and performance. Its overall capabilities are comparable to those of...' },
+    { id:'qwen/qwen3.5-27b:tee', name:'Qwen: Qwen3.5-27B (TEE)', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.18, pout:1.5, desc:'The Qwen3.5 27B native vision-language Dense model incorporates a linear attention mechanism, delivering fast response times while balancing inference speed and performance. Its overall capabilities are comparable to those of...' },
+    { id:'qwen/qwen3.5-35b-a3b', name:'Qwen: Qwen3.5-35B-A3B', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.14, pout:1, desc:'The Qwen3.5 Series 35B-A3B is a native vision-language model designed with a hybrid architecture that integrates linear attention mechanisms and a sparse mixture-of-experts model, achieving higher inference efficiency. Its overall...' },
+    { id:'qwen/qwen3.5-397b-a17b', name:'Qwen: Qwen3.5 397B A17B', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.45, pout:3, desc:'The Qwen3.5 series 397B-A17B native vision-language model is built on a hybrid architecture that integrates a linear attention mechanism with a sparse mixture-of-experts model, achieving higher inference efficiency. It delivers...' },
+    { id:'qwen/qwen3.5-9b', name:'Qwen: Qwen3.5-9B', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.083, pout:0.122, desc:'Qwen3.5-9B is a multimodal foundation model from the Qwen3.5 family, designed to deliver strong reasoning, coding, and visual understanding in an efficient 9B-parameter architecture. It uses a unified vision-language design...' },
+    { id:'qwen/qwen3.5-flash-02-23', name:'Qwen: Qwen3.5-Flash', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:0.065, pout:0.26, desc:'The Qwen3.5 native vision-language Flash models are built on a hybrid architecture that integrates a linear attention mechanism with a sparse mixture-of-experts model, achieving higher inference efficiency. Compared to the...' },
+    { id:'qwen/qwen3.5-plus-02-15', name:'Qwen: Qwen3.5 Plus 2026-02-15', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:0.26, pout:1.56, desc:'The Qwen3.5 native vision-language series Plus models are built on a hybrid architecture that integrates linear attention mechanisms with sparse mixture-of-experts models, achieving higher inference efficiency. In a variety of...' },
+    { id:'qwen/qwen3.5-plus-20260420', name:'Qwen: Qwen3.5 Plus 2026-04-20', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:0.3, pout:1.8, desc:'Qwen3.5 Plus (April 2026) is a large-scale multimodal language model from Alibaba. It accepts text, image, and video input and produces text output, with a 1M token context window. This...' },
+    { id:'qwen/qwen3.6-27b', name:'Qwen: Qwen3.6 27B', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.249, pout:2.43, desc:'Qwen3.6 27B is a dense 27-billion-parameter language model from the Qwen Team at Alibaba, released in April 2026. It features hybrid multimodal capabilities ?accepting text, image, and video inputs...' },
+    { id:'qwen/qwen3.6-27b:tee', name:'Qwen: Qwen3.6 27B (TEE)', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.249, pout:2.43, desc:'Qwen3.6 27B is a dense 27-billion-parameter language model from the Qwen Team at Alibaba, released in April 2026. It features hybrid multimodal capabilities ?accepting text, image, and video inputs...' },
+    { id:'qwen/qwen3.6-35b-a3b', name:'Qwen: Qwen3.6 35B A3B', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.116, pout:0.872, desc:'Qwen3.6-35B-A3B is an open-weight multimodal model from Alibaba Cloud with 35 billion total parameters and 3 billion active parameters per token. It uses a hybrid sparse mixture-of-experts architecture combining Gated...' },
+    { id:'qwen/qwen3.6-flash', name:'Qwen: Qwen3.6 Flash', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:0.188, pout:1.125, desc:'Qwen3.6 Flash is a fast, efficient language model from Alibaba\'s Qwen 3.6 series. It supports text, image, and video input with a 1M token context window. Tiered pricing kicks in...' },
+    { id:'qwen/qwen3.6-plus', name:'Qwen: Qwen3.6 Plus', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:0.325, pout:1.95, desc:'Qwen 3.6 Plus builds on a hybrid architecture that combines efficient linear attention with sparse mixture-of-experts routing, enabling strong scalability and high-performance inference. Compared to the 3.5 series, it delivers...' },
+    { id:'qwen/qwen3.7-flash', name:'Qwen: Qwen3.7 Flash', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:0.03, pout:0.13, desc:'Qwen3.7 Flash is a vision-language reasoning model from Alibaba. It is suited for multimodal agents, visual coding, search, and computer interaction, with strengths in object recognition, spatial understanding, and real-world...' },
+    { id:'qwen/qwen3.7-max', name:'Qwen: Qwen3.7 Max', provider:'阿里通义', context:1000000, modality:'text->text', pin:1.475, pout:4.425, desc:'Qwen3.7-Max is the flagship model in Alibaba\'s Qwen3.7 series. It supports text input and output and is designed for agent-centric workloads, with particular strengths in coding, office and productivity tasks,...' },
+    { id:'qwen/qwen3.7-plus', name:'Qwen: Qwen3.7 Plus', provider:'阿里通义', context:1000000, modality:'text+image->text', pin:0.221, pout:0.881, desc:'Qwen3.7-Plus is a cost-effective model in Alibaba\'s Qwen3.7 series. It supports text and image input with text output, building on the series\' text capabilities with a comprehensive upgrade to its...' },
+    { id:'qwen/qwen3.7-plus:batch', name:'Qwen: Qwen3.7 Plus (batch)', provider:'阿里通义', context:262144, modality:'text+image->text', pin:0.23, pout:0.92, desc:'Qwen3.7-Plus is a cost-effective model in Alibaba\'s Qwen3.7 series. It supports text and image input with text output, building on the series\' text capabilities with a comprehensive upgrade to its...' },
+    { id:'qwen/qwen3.8-2.4t-a95b', name:'Qwen: Qwen3.8 2.4T A95B', provider:'阿里通义', context:1000000, modality:'text->text', pin:2, pout:6, desc:'Qwen3.8 2.4T A95B is an open-weight sparse mixture-of-experts model from Qwen and the open-weight variant of [Qwen3.8 Max](/qwen/qwen3.8-max), with 95 billion active parameters out of 2.4 trillion total. It is...' },
+    { id:'qwen/qwen3.8-27b', name:'Qwen: Qwen3.8 27B', provider:'阿里通义', context:1024000, modality:'text+image+video->text', pin:0.04, pout:1.35, desc:'Qwen3.8 27B is an open-weight dense vision-language model from Qwen. It is suited for coding, professional workflows, research, multimodal interaction, and long-running agent tasks, with flexible thinking that can be...' },
+    { id:'qwen/qwen3.8-27b:batch', name:'Qwen: Qwen3.8 27B (batch)', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.16, pout:2, desc:'Qwen3.8 27B is an open-weight dense vision-language model from Qwen. It is suited for coding, professional workflows, research, multimodal interaction, and long-running agent tasks, with flexible thinking that can be...' },
+    { id:'qwen/qwen3.8-27b:tee', name:'Qwen: Qwen3.8 27B (TEE)', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:0.06, pout:1.25, desc:'Qwen3.8 27B is an open-weight dense vision-language model from Qwen. It is suited for coding, professional workflows, research, multimodal interaction, and long-running agent tasks, with flexible thinking that can be...' },
+    { id:'qwen/qwen3.8-flash', name:'Qwen: Qwen3.8 Flash', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:0.15, pout:0.47, desc:'Qwen3.8 Flash is a multimodal reasoning model from Alibaba. It is suited for coding assistance, agentic workflows, visual understanding, document and codebase analysis, desktop interaction, chart analysis, and long-video analysis.' },
+    { id:'qwen/qwen3.8-max-0902', name:'Qwen: Qwen3.8 Max (0902)', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:2, pout:6, desc:'Qwen3.8 Max 0902 is an updated snapshot of Qwen3.8 Max from Alibaba\'s Qwen team. It is a 2.4-trillion-parameter mixture-of-experts model that accepts text, image, and video input and returns text,...' },
+    { id:'qwen/qwen3.8-max-0902:batch', name:'Qwen: Qwen3.8 Max (0902) (batch)', provider:'阿里通义', context:262144, modality:'text+image+video->text', pin:1.15, pout:3.45, desc:'Qwen3.8 Max 0902 is an updated snapshot of Qwen3.8 Max from Alibaba\'s Qwen team. It is a 2.4-trillion-parameter mixture-of-experts model that accepts text, image, and video input and returns text,...' },
+    { id:'qwen/qwen3.8-max-prime', name:'Qwen: Qwen3.8 Max Prime', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:4, pout:12, desc:'Qwen3.8 Max Prime is a higher-throughput variant of Qwen3.8 Max from Alibaba\'s Qwen team, served as a separate SKU at a higher price point. It accepts text, image, and video...' },
+    { id:'qwen/qwen3.8-omni-flash', name:'Qwen: Qwen3.8 Omni Flash', provider:'阿里通义', context:1000000, modality:'text+image+audio+video->text', pin:0.15, pout:0.47, desc:'Qwen3.8 Omni Flash is an omni-modal reasoning model from Alibaba, the first Qwen model built around agentic capabilities with native audio-video understanding. It is suited for audio-video analysis and summarization,...' },
+    { id:'qwen/qwen3-14b', name:'Qwen: Qwen3 14B', provider:'阿里通义', context:40960, modality:'text->text', pin:0.12, pout:0.24, desc:'Qwen3-14B is a dense 14.8B parameter causal language model from the Qwen3 series, designed for both complex reasoning and efficient dialogue. It supports seamless switching between a "thinking" mode for...' },
+    { id:'qwen/qwen3-235b-a22b-2507', name:'Qwen: Qwen3 235B A22B Instruct 2507', provider:'阿里通义', context:262144, modality:'text->text', pin:0.09, pout:0.55, desc:'Qwen3-235B-A22B-Instruct-2507 is a multilingual, instruction-tuned mixture-of-experts language model based on the Qwen3-235B architecture, with 22B active parameters per forward pass. It is optimized for general-purpose text generation, including instruction following,...' },
+    { id:'qwen/qwen3-30b-a3b', name:'Qwen: Qwen3 30B A3B', provider:'阿里通义', context:40960, modality:'text->text', pin:0.12, pout:0.5, desc:'Qwen3, the latest generation in the Qwen large language model series, features both dense and mixture-of-experts (MoE) architectures to excel in reasoning, multilingual support, and advanced agent tasks. Its unique...' },
+    { id:'qwen/qwen3-30b-a3b-instruct-2507', name:'Qwen: Qwen3 30B A3B Instruct 2507', provider:'阿里通义', context:262144, modality:'text->text', pin:0.1, pout:0.3, desc:'Qwen3-30B-A3B-Instruct-2507 is a 30.5B-parameter mixture-of-experts language model from Qwen, with 3.3B active parameters per inference. It operates in non-thinking mode and is designed for high-quality instruction following, multilingual understanding, and...' },
+    { id:'qwen/qwen3-32b', name:'Qwen: Qwen3 32B', provider:'阿里通义', context:131072, modality:'text->text', pin:0.08, pout:0.28, desc:'Qwen3-32B is a dense 32.8B parameter causal language model from the Qwen3 series, optimized for both complex reasoning and efficient dialogue. It supports seamless switching between a "thinking" mode for...' },
+    { id:'qwen/qwen3-coder', name:'Qwen: Qwen3 Coder 480B A35B', provider:'阿里通义', context:262144, modality:'text->text', pin:0.3, pout:1, desc:'Qwen3-Coder-480B-A35B-Instruct is a Mixture-of-Experts (MoE) code generation model developed by the Qwen team. It is optimized for agentic coding tasks such as function calling, tool use, and long-context reasoning over...' },
+    { id:'qwen/qwen3-coder-30b-a3b-instruct', name:'Qwen: Qwen3 Coder 30B A3B Instruct', provider:'阿里通义', context:262144, modality:'text->text', pin:0.15, pout:0.6, desc:'Qwen3-Coder-30B-A3B-Instruct is a 30.5B parameter Mixture-of-Experts (MoE) model with 128 experts (8 active per forward pass), designed for advanced code generation, repository-scale understanding, and agentic tool use. Built on the...' },
+    { id:'qwen/qwen3-coder-flash', name:'Qwen: Qwen3 Coder Flash', provider:'阿里通义', context:1000000, modality:'text->text', pin:0.195, pout:0.975, desc:'Qwen3 Coder Flash is Alibaba\'s fast and cost efficient version of their proprietary Qwen3 Coder Plus. It is a powerful coding agent model specializing in autonomous programming via tool calling...' },
+    { id:'qwen/qwen3-coder-next', name:'Qwen: Qwen3 Coder Next', provider:'阿里通义', context:262144, modality:'text->text', pin:0.12, pout:0.8, desc:'Qwen3-Coder-Next is an open-weight causal language model optimized for coding agents and local development workflows. It uses a sparse MoE design with 80B total parameters and only 3B activated per...' },
+    { id:'qwen/qwen3-next-80b-a3b-instruct', name:'Qwen: Qwen3 Next 80B A3B Instruct', provider:'阿里通义', context:262144, modality:'text->text', pin:0.09, pout:1.1, desc:'Qwen3-Next-80B-A3B-Instruct is an instruction-tuned chat model in the Qwen3-Next series optimized for fast, stable responses without hinking ?traces. It targets complex tasks across reasoning, code generation, knowledge QA, and multilingual...' },
+    { id:'qwen/qwen3-vl-235b-a22b-instruct', name:'Qwen: Qwen3 VL 235B A22B Instruct', provider:'阿里通义', context:262144, modality:'text+image->text', pin:0.21, pout:1.9, desc:'Qwen3-VL-235B-A22B Instruct is an open-weight multimodal model that unifies strong text generation with visual understanding across images and video. The Instruct model targets general vision-language use (VQA, document parsing, chart/table...' },
+    { id:'qwen/qwen3-vl-30b-a3b-instruct', name:'Qwen: Qwen3 VL 30B A3B Instruct', provider:'阿里通义', context:262144, modality:'text+image->text', pin:0.15, pout:0.6, desc:'Qwen3-VL-30B-A3B-Instruct is a multimodal model that unifies strong text generation with visual understanding for images and videos. Its Instruct variant optimizes instruction-following for general multimodal tasks. It excels in perception...' },
+    { id:'qwen/qwen3-vl-8b-instruct', name:'Qwen: Qwen3 VL 8B Instruct', provider:'阿里通义', context:262144, modality:'text+image->text', pin:0.25, pout:0.75, desc:'Qwen3-VL-8B-Instruct is a multimodal vision-language model from the Qwen3-VL series, built for high-fidelity understanding and reasoning across text, images, and video. It features improved multimodal fusion with Interleaved-MRoPE for long-horizon...' },
+    { id:'qwen/qwen4-35b-a3b', name:'Qwen: Qwen4 35B A3B', provider:'阿里通义', context:1048576, modality:'text+image+video->text', pin:0.024, pout:0.144, desc:'Qwen4-35B-A3B is an open-weight multimodal model from Alibaba\'s Qwen team, built on the same architecture as Qwen4 Max. It is suited for coding, tool-driven agents, and long-running knowledge work, and...' },
+    { id:'qwen/qwen4-35b-a3b:tee', name:'Qwen: Qwen4 35B A3B (TEE)', provider:'阿里通义', context:1048576, modality:'text+image+video->text', pin:0.039, pout:0.29, desc:'Qwen4-35B-A3B is an open-weight multimodal model from Alibaba\'s Qwen team, built on the same architecture as Qwen4 Max. It is suited for coding, tool-driven agents, and long-running knowledge work, and...' },
+    { id:'qwen/qwen4-max', name:'Qwen: Qwen4 Max', provider:'阿里通义', context:1000000, modality:'text+image+video->text', pin:1.425, pout:4.275, desc:'Qwen4 Max is the flagship model in Alibaba\'s Qwen4 series. It accepts text, image, and video input and returns text, with a 1M-token context window and reasoning enabled by default....' },
+    { id:'qwen/qwen-plus', name:'Qwen: Qwen-Plus', provider:'阿里通义', context:1000000, modality:'text->text', pin:0.26, pout:0.78, desc:'Qwen-Plus, based on the Qwen2.5 foundation model, is a 131K context model with a balanced performance, speed, and cost combination.' },
+    { id:'stepfun/step-3.7-flash', name:'StepFun: Step 3.7 Flash', provider:'阶跃星辰', context:256000, modality:'text+image+video->text', pin:0.2, pout:1.15, desc:'Step 3.7 Flash is StepFun\'s latest high-efficiency multimodal Mixture-of-Experts model. It pairs a 196B-parameter language backbone with a vision encoder for native image and video understanding, activating roughly 11B parameters...' },
+    { id:'stepfun/step-5', name:'StepFun: Step 5', provider:'阶跃星辰', context:1048576, modality:'text+image+video->text', pin:1, pout:2.7, desc:'Step 5 is StepFun latest flagship model for agentic work, built on a sparse Mixture-of-Experts (MoE) architecture with 27B active and 600B total parameters. Compared with Step 5 Preview, it...' },
+    { id:'tencent/hy4', name:'Tencent: Hy4', provider:'腾讯混元', context:1048576, modality:'text+image->text', pin:0.417, pout:1.25, desc:'The official release of Hy4 delivers comprehensive and substantial improvements over Hy4 Preview, with particularly strong gains in agentic capabilities and performance across a wide range of long-horizon, real-world productivity...' },
+    { id:'tencent/hy4-flash', name:'Tencent: Hy4 flash', provider:'腾讯混元', context:1048576, modality:'text+image->text', pin:0.07, pout:0.281, desc:'Hy4 flash is a cost-efficient variant of [Hy4](https://openrouter.ai/tencent/hy4) from Tencent, served with roughly a quarter of the flagship\'s parameter count for lower latency and cost. It targets code assistance, agent...' },
+    { id:'tencent/hy-mt2-1.8b', name:'Tencent: Hy-MT2-1.8B', provider:'腾讯混元', context:8192, modality:'text->text', pin:0.044, pout:0.177, desc:'Hy-MT2-1.8B is a compact 1.8B-parameter translation model from Tencent. It supports 33 language pairs and five Chinese dialect and minority-language pairs, with workflows for structured, delimiter-based, contextual, glossary-based, and style-guided...' },
+    { id:'tencent/hy-mt2-30b-a3b', name:'Tencent: Hy-MT2-30B-A3B', provider:'腾讯混元', context:8192, modality:'text->text', pin:0.074, pout:0.295, desc:'Hy-MT2-30B-A3B is Tencent\'s flagship translation model in the Hy-MT2 family. It supports 33 language pairs and five Chinese dialect and minority-language pairs, with workflows for structured, delimiter-based, contextual, glossary-based, and...' },
+    { id:'tencent/hy-mt2-7b', name:'Tencent: Hy-MT2-7B', provider:'腾讯混元', context:8192, modality:'text->text', pin:0.074, pout:0.295, desc:'Hy-MT2-7B is a 7B-parameter translation model from Tencent. It supports 33 language pairs and five Chinese dialect and minority-language pairs, with workflows for structured, delimiter-based, contextual, glossary-based, and style-guided translation.' },
+    { id:'tngtech/deepseek-r1t2-chimera', name:'TNG: DeepSeek R1T2 Chimera', provider:'TNG', context:131072, modality:'text->text', pin:1, pout:2.625, desc:'DeepSeek-TNG-R1T2-Chimera is the second-generation Chimera model from TNG Tech. It is a 671 B-parameter mixture-of-experts text-generation model assembled from DeepSeek-AI R1-0528, R1, and V3-0324 checkpoints with an Assembly-of-Experts merge. The...' },
+    { id:'z-ai/glm-4.5', name:'Z.ai: GLM 4.5', provider:'智谱GLM', context:131072, modality:'text->text', pin:0.6, pout:2.2, desc:'GLM-4.5 is our latest flagship foundation model, purpose-built for agent-based applications. It leverages a Mixture-of-Experts (MoE) architecture and supports a context length of up to 128k tokens. GLM-4.5 delivers significantly...' },
+    { id:'z-ai/glm-4.5-air', name:'Z.ai: GLM 4.5 Air', provider:'智谱GLM', context:131072, modality:'text->text', pin:0.2, pout:1.1, desc:'GLM-4.5-Air is the lightweight variant of our latest flagship model family, also purpose-built for agent-centric applications. Like GLM-4.5, it adopts the Mixture-of-Experts (MoE) architecture but with a more compact parameter...' },
+    { id:'z-ai/glm-4.5v', name:'Z.ai: GLM 4.5V', provider:'智谱GLM', context:65536, modality:'text+image->text', pin:0.6, pout:1.8, desc:'GLM-4.5V is a vision-language foundation model for multimodal agent applications. Built on a Mixture-of-Experts (MoE) architecture with 106B parameters and 12B activated parameters, it achieves state-of-the-art results in video understanding,...' },
+    { id:'z-ai/glm-4.6', name:'Z.ai: GLM 4.6', provider:'智谱GLM', context:202752, modality:'text->text', pin:0.5, pout:2, desc:'Compared with GLM-4.5, this generation brings several key improvements: Longer context window: The context window has been expanded from 128K to 200K tokens, enabling the model to handle more complex...' },
+    { id:'z-ai/glm-4.6v', name:'Z.ai: GLM 4.6V', provider:'智谱GLM', context:131072, modality:'text+image+video->text', pin:0.3, pout:0.9, desc:'GLM-4.6V is a large multimodal model designed for high-fidelity visual understanding and long-context reasoning across images, documents, and mixed media. It supports up to 128K tokens, processes complex page layouts...' },
+    { id:'z-ai/glm-4.7', name:'Z.ai: GLM 4.7', provider:'智谱GLM', context:202752, modality:'text->text', pin:0.4, pout:1.75, desc:'GLM-4.7 is Z.ai latest flagship model, featuring upgrades in two key areas: enhanced programming capabilities and more stable multi-step reasoning/execution. It demonstrates significant improvements in executing complex agent tasks while...' },
+    { id:'z-ai/glm-4.7-flash', name:'Z.ai: GLM 4.7 Flash', provider:'智谱GLM', context:131072, modality:'text->text', pin:0.061, pout:0.4, desc:'As a 30B-class SOTA model, GLM-4.7-Flash offers a new option that balances performance and efficiency. It is further optimized for agentic coding use cases, strengthening coding capabilities, long-horizon task planning,...' },
+    { id:'z-ai/glm-5', name:'Z.ai: GLM 5', provider:'智谱GLM', context:204800, modality:'text->text', pin:1, pout:3.2, desc:'GLM-5 is Z.ai flagship open-source foundation model engineered for complex systems design and long-horizon agent workflows. Built for expert developers, it delivers production-grade performance on large-scale programming tasks, rivaling leading...' },
+    { id:'z-ai/glm-5.1', name:'Z.ai: GLM 5.1', provider:'智谱GLM', context:204800, modality:'text->text', pin:0.939, pout:2.952, desc:'GLM-5.1 delivers a major leap in coding capability, with particularly significant gains in handling long-horizon tasks. Unlike previous models built around minute-level interactions, GLM-5.1 can work independently and continuously on...' },
+    { id:'z-ai/glm-5.1:tee', name:'Z.ai: GLM 5.1 (TEE)', provider:'智谱GLM', context:202752, modality:'text->text', pin:0.94, pout:2.95, desc:'GLM-5.1 delivers a major leap in coding capability, with particularly significant gains in handling long-horizon tasks. Unlike previous models built around minute-level interactions, GLM-5.1 can work independently and continuously on...' },
+    { id:'z-ai/glm-5.2', name:'Z.ai: GLM 5.2', provider:'智谱GLM', context:1048576, modality:'text->text', pin:0.007, pout:5.8, desc:'GLM 5.2 is a large-scale reasoning model from Z.ai. It supports text input and output with a 1M-token context window, and is suited for long-horizon agent workflows, project-level software engineering,...' },
+    { id:'z-ai/glm-5.3', name:'Z.ai: GLM 5.3', provider:'智谱GLM', context:1048576, modality:'text->text', pin:0.07, pout:1.4, desc:'GLM-5.3 is a large-scale reasoning model from Z.ai, built for complex software engineering and long-horizon agent tasks. It supports text input and output with a 1M-token context window, and improves...' },
+    { id:'z-ai/glm-5.3:batch', name:'Z.ai: GLM 5.3 (batch)', provider:'智谱GLM', context:1048576, modality:'text->text', pin:0.28, pout:1.249, desc:'GLM-5.3 is a large-scale reasoning model from Z.ai, built for complex software engineering and long-horizon agent tasks. It supports text input and output with a 1M-token context window, and improves...' },
+    { id:'z-ai/glm-5.3-flash', name:'Z.ai: GLM 5.3 Flash', provider:'智谱GLM', context:1048576, modality:'text+image+video->text', pin:0.074, pout:0.24, desc:'GLM-5.3-Flash is a native multimodal model from Z.ai. It is suited for efficient coding and long-horizon agent tasks. Its hybrid sparse and linear attention architecture maintains accurate long-context behavior while...' },
+    { id:'z-ai/glm-5.3-flash:batch', name:'Z.ai: GLM 5.3 Flash (batch)', provider:'智谱GLM', context:1048576, modality:'text+image+video->text', pin:0.023, pout:0.068, desc:'GLM-5.3-Flash is a native multimodal model from Z.ai. It is suited for efficient coding and long-horizon agent tasks. Its hybrid sparse and linear attention architecture maintains accurate long-context behavior while...' },
+    { id:'z-ai/glm-5.3-flash:tee', name:'Z.ai: GLM 5.3 Flash (TEE)', provider:'智谱GLM', context:1048576, modality:'text+image+video->text', pin:0.08, pout:0.5, desc:'GLM-5.3-Flash is a native multimodal model from Z.ai. It is suited for efficient coding and long-horizon agent tasks. Its hybrid sparse and linear attention architecture maintains accurate long-context behavior while...' },
+    { id:'z-ai/glm-5.3-flashx', name:'Z.ai: GLM 5.3 FlashX', provider:'智谱GLM', context:1048576, modality:'text+image+video->text', pin:0.37, pout:1.25, desc:'GLM-5.3-FlashX is the high-speed variant of Z.ai\'s GLM-5.3-Flash, a native multimodal model delivering inference speeds of up to 200 tokens/s. Built on the same hybrid sparse and linear attention architecture...' },
+    { id:'z-ai/glm-5.3-flashx-legal', name:'Z.ai: GLM 5.3 FlashX Legal', provider:'智谱GLM', context:1048576, modality:'text+image+video->text', pin:0.37, pout:1.25, desc:'GLM-5.3-FlashX-Legal (GLM-Legal) is Z.ai\'s legal-domain variant of GLM-5.3-FlashX, a native multimodal model that accepts text, image, and video input and produces text. It adds legal-domain mid-training and post-training with reinforcement...' },
+    { id:'z-ai/glm-5.3-prime', name:'Z.ai: GLM 5.3 Prime', provider:'智谱GLM', context:1000000, modality:'text->text', pin:1.68, pout:5.28, desc:'GLM-5.3-Prime is the high-speed variant of Z.ai\'s GLM-5.3, inheriting its full capabilities while delivering 1.5 ? the output throughput through inference acceleration. It supports text input and output with a 1M-token...' },
+    { id:'z-ai/glm-5.4', name:'Z.ai: GLM 5.4', provider:'智谱GLM', context:1048576, modality:'text+image+video->text', pin:1.4, pout:4.4, desc:'GLM-5.4 is Z.ai\'s first flagship model with native vision capabilities, featuring Z.ai\'s first Loop Transformer architecture with enhanced reasoning and generalized coding capabilities.' },
+    { id:'z-ai/glm-5-turbo', name:'Z.ai: GLM 5 Turbo', provider:'智谱GLM', context:202752, modality:'text->text', pin:1.2, pout:4, desc:'GLM-5 Turbo is a new model from Z.ai designed for fast inference and strong performance in agent-driven environments such as OpenClaw scenarios. It is deeply optimized for real-world agent workflows...' },
+    { id:'z-ai/glm-5v-turbo', name:'Z.ai: GLM 5V Turbo', provider:'智谱GLM', context:202752, modality:'text+image+video->text', pin:1.2, pout:4, desc:'GLM-5V-Turbo is Z.ai first native multimodal agent foundation model, built for vision-based coding and agent-driven tasks. It natively handles image, video, and text inputs, excels at long-horizon planning, complex coding,...' }
   ];
 
   const grid = document.getElementById('grid');
   const empty = document.getElementById('empty');
   const search = document.getElementById('search');
   const providerSel = document.getElementById('provider');
+  const sortSel = document.getElementById('sort');
   const countBadge = document.getElementById('countBadge');
 
-  const providers = [...new Set(MODELS.map(m => m.provider))].sort();
-  providerSel.innerHTML = '<option value="">全部提供商</option>' + providers.map(p => `<option value="${p}">${p}</option>`).join('');
-  countBadge.textContent = MODELS.length + ' 个免费模型';
+  let scope = 'free';
+
+  document.getElementById('freeCount').textContent = '(' + FREE_MODELS.length + ')';
+  document.getElementById('cnCount').textContent = '(' + CN_MODELS.length + ')';
+
+  function currentList() { return scope === 'free' ? FREE_MODELS : CN_MODELS; }
+
+  function rebuildProviders() {
+    const items = currentList();
+    const providers = [...new Set(items.map(m => m.provider))].sort();
+    providerSel.innerHTML = '<option value="">全部提供商</option>' +
+      providers.map(p => `<option value="${p}">${p}</option>`).join('');
+  }
 
   function ctx(n) {
     if (!n) return '';
@@ -91,13 +231,26 @@
     return String(n);
   }
 
+  function priceBadge(m) {
+    if (m.pin === 0 && m.pout === 0) return '<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">免费</span>';
+    const f = v => v === 0 ? '0' : v.toFixed(v < 1 ? 3 : 2).replace(/0+$/, '').replace(/\.$/, '');
+    return `<span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">$${f(m.pin)} / $${f(m.pout)} 每M</span>`;
+  }
+
   function render() {
     const kw = search.value.trim().toLowerCase();
     const pv = providerSel.value;
-    const list = MODELS.filter(m =>
+    let list = currentList().filter(m =>
       (!pv || m.provider === pv) &&
       (!kw || (m.id + ' ' + m.name + ' ' + m.provider).toLowerCase().includes(kw))
     );
+
+    const sortBy = sortSel.value;
+    if (sortBy === 'price-asc') list.sort((a, b) => (a.pin + a.pout) - (b.pin + b.pout));
+    if (sortBy === 'price-desc') list.sort((a, b) => (b.pin + b.pout) - (a.pin + a.pout));
+    if (sortBy === 'ctx-desc') list.sort((a, b) => (b.context || 0) - (a.context || 0));
+
+    countBadge.textContent = list.length + ' 个模型';
 
     if (!list.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
     empty.classList.add('hidden');
@@ -112,9 +265,9 @@
         <div class="mb-3 flex flex-wrap gap-1.5 text-[11px]">
           <span class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">${m.modality}</span>
           <span class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">${ctx(m.context)} ctx</span>
-          <span class="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">免费</span>
+          ${priceBadge(m)}
         </div>
-        <p class="line2 mb-4 flex-1 text-[12.5px] leading-5 text-slate-500">${m.desc}</p>
+        <p class="line2 mb-4 flex-1 text-[12.5px] leading-5 text-slate-500">${m.desc || ''}</p>
         <div class="flex gap-2 border-t border-slate-100 pt-3">
           <a class="flex-1 rounded-lg bg-sky-600 py-2 text-center text-sm font-medium text-white hover:bg-sky-700 transition"
              href="https://openrouter.ai/${m.id}" target="_blank" rel="noopener">打开模型页面</a>
@@ -124,6 +277,20 @@
         </div>
       </article>`).join('');
   }
+
+  document.querySelectorAll('.scope-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      scope = btn.dataset.scope;
+      document.querySelectorAll('.scope-btn').forEach(b => {
+        b.classList.toggle('tab-active', b === btn);
+        b.classList.toggle('bg-slate-100', b !== btn);
+        b.classList.toggle('text-slate-600', b !== btn);
+      });
+      providerSel.value = '';
+      rebuildProviders();
+      render();
+    });
+  });
 
   grid.addEventListener('click', e => {
     const btn = e.target.closest('button[data-url]');
@@ -135,6 +302,10 @@
 
   search.addEventListener('input', render);
   providerSel.addEventListener('change', render);
+  sortSel.addEventListener('change', render);
+
+  rebuildProviders();
+  if (location.hash === '#cn') { document.querySelector('[data-scope="cn"]').click(); }
   render();
 </script>
 </body>
